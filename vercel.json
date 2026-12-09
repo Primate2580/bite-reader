@@ -5,3 +5,4 @@
   "outputDirectory": "client/dist",
   "rewrites": [{ "source": "/api/(.*)", "destination": "/api" }]
 }
+
