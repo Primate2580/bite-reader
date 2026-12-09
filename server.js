@@ -14,7 +14,10 @@ const DAILY_GOAL = 3;   // bites per day
 const wrap = (fn) => (req, res) =>
   fn(req, res).catch((e) => {
     console.error(e);
-    res.status(e.status || 500).json({ error: e.status ? e.message : "Server error" });
+    res.status(e.status || 500).json({
+      error: e.status ? e.message : "Server error",
+      code: e.status ? undefined : e.code, // e.g. 42P01 = table missing (database not set up)
+    });
   });
 
 // Public books + this user's uploads. Optionally limited to one track.

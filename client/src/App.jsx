@@ -6,6 +6,13 @@ import Stash from "./pages/Stash.jsx";
 import Library from "./pages/Library.jsx";
 
 const TITLES = { home: "Home", read: "Read", stash: "My Stash", library: "Library" };
+async function getJson(url) {
+  const res = await fetch(url);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(`${data.error || "request failed"} (${data.code || res.status})`);
+  return data;
+}
+
 const getRoute = () => {
   const r = window.location.hash.replace(/^#\/?/, "");
   return r in TITLES ? r : "home";
@@ -27,10 +34,7 @@ export default function App() {
   }, []);
 
   const refresh = useCallback(async () => {
-    const [b, t] = await Promise.all([
-      fetch("/api/books").then((r) => r.json()),
-      fetch("/api/tracks").then((r) => r.json()),
-    ]);
+    const [b, t] = await Promise.all([getJson("/api/books"), getJson("/api/tracks")]);
     setBooks(b.books);
     setStats(b.stats);
     setTracks(t.tracks);
@@ -45,8 +49,8 @@ export default function App() {
         const month = new Date().toISOString().slice(0, 7);
         const current = t.find((x) => x.month === month);
         if (current) setScope(`t:${current.id}`);
-      } catch {
-        setError("Can't reach the server. Is it running?");
+      } catch (e) {
+        setError(`The server returned an error: ${e.message}. If this is the live site, the database may not be set up yet.`);
       } finally {
         setReady(true);
       }
