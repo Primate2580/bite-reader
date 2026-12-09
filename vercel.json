@@ -1,8 +1,10 @@
 {
-  "framework": null,
-  "installCommand": "npm install",
-  "buildCommand": "cd client && npm install && npm run build",
-  "outputDirectory": "client/dist",
-  "rewrites": [{ "source": "/api/(.*)", "destination": "/api" }]
+  "services": {
+    "web": { "root": "client", "framework": "vite" },
+    "api": { "root": ".", "framework": "express", "entrypoint": "server.js" }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": { "service": "api" } },
+    { "source": "/(.*)", "destination": { "service": "web" } }
+  ]
 }
-
