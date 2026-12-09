@@ -2,6 +2,8 @@ import { useState } from "react";
 import BookCard from "../components/BookCard.jsx";
 
 const thisMonth = () => new Date().toISOString().slice(0, 7);
+// Vercel's default request limit is about 4.5 MB, so the online version caps uploads at 4 MB.
+const MAX_MB = import.meta.env.PROD ? 4 : 20;
 
 export default function Library({ books, tracks, onChanged, openRead }) {
   const [msg, setMsg] = useState("");
@@ -15,6 +17,11 @@ export default function Library({ books, tracks, onChanged, openRead }) {
   async function uploadFile(e) {
     const file = e.target.files[0];
     if (!file) return;
+    if (file.size > MAX_MB * 1024 * 1024) {
+      setMsg(`That file is ${(file.size / 1048576).toFixed(1)} MB and the limit here is ${MAX_MB} MB. Try a smaller file, or an EPUB or TXT version.`);
+      e.target.value = "";
+      return;
+    }
     setBusy(true);
     setMsg("");
     try {
@@ -22,8 +29,8 @@ export default function Library({ books, tracks, onChanged, openRead }) {
       fd.append("kind", isPoetry ? "poetry" : "prose");
       fd.append("file", file);
       const res = await fetch("/api/upload", { method: "POST", body: fd });
-      const data = await res.json();
-      setMsg(res.ok ? `Added "${data.title}" (${data.bites} bites)` : data.error);
+      const data = await res.json().catch(() => ({}));
+      setMsg(res.ok ? `Added "${data.title}" (${data.bites} bites)` : data.error || "Upload failed (the file may be too large).");
       if (res.ok) onChanged();
     } catch {
       setMsg("Upload failed. Is the server running?");
